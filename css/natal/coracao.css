@@ -1,0 +1,77 @@
+/* ==========================================================================
+   O NATAL, o fim: a neve e o coração ao lado do leitor (js/natal/coracao.js).
+   Classes com ntk-.
+   ========================================================================== */
+.ntk-neve, .ntk-brilho { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.ntk-neve { animation: ntk-surge 3s ease both; } .ntk-brilho { z-index: 6; }
+@keyframes ntk-surge { from { opacity: 0; } }
+.ntk-monte { position: absolute !important; z-index: 1; left: .5rem; right: .5rem; top: 0; translate: 0 -80%; pointer-events: none; transform-origin: 50% 100%; animation: ntk-pousa 14s ease-out 2s both; }
+@keyframes ntk-pousa { from { transform: scaleY(0); opacity: .4; } }
+
+.ntk { position: absolute; z-index: 4; display: block; --l: 15rem; width: var(--l); height: calc(var(--l) * .934); padding: 0; border-radius: 46% 46% 50% 50%; cursor: pointer; visibility: hidden; perspective: 900px; -webkit-tap-highlight-color: transparent;
+  --tx: 21%; --ty: -31%; --tr: 15deg; }
+.ntk:disabled { cursor: default; }
+.ntk.is-chegada { visibility: visible; }
+.ntk:focus-visible { outline: 2px solid var(--ouro); outline-offset: 6px; }
+.ntk span { display: block; }
+.ntk-caixa { position: absolute; inset: 0; transition: transform .5s cubic-bezier(.3, 1.6, .5, 1); }
+.ntk-corpo, .ntk-tampa, .ntk-fita { position: absolute; inset: 0; }
+.ntk-corpo { z-index: 2; opacity: 0; }
+.ntk.is-aberta .ntk-corpo { opacity: 1; }
+.ntk-tampa { z-index: 3; transform-origin: 50% 40%; }
+.ntk-sombra { position: absolute; left: 12%; right: 12%; bottom: -7%; height: 20%; border-radius: 50%; background: radial-gradient(closest-side, rgba(6, 6, 28, .6), transparent); }
+.ntk-luz { position: absolute; inset: 32%; border-radius: 50%; box-shadow: 0 0 calc(var(--l) * .42) calc(var(--l) * .36) rgba(255, 205, 140, .55); opacity: 0; transform: scale(.5); transition: opacity 1s ease, transform 1.4s cubic-bezier(.2, .8, .3, 1); }
+.ntk.is-aberta .ntk-luz { opacity: .85; transform: none; }
+.ntk.is-pronta .ntk-luz { animation: ntk-respira 4.6s ease-in-out infinite; }
+@keyframes ntk-respira { 50% { opacity: .5; transform: scale(.93); } }
+
+/* cai do céu, amassa um pouco e assenta */
+.ntk.is-chegada .ntk-caixa { animation: ntk-chega .95s both; }
+@keyframes ntk-chega {
+  0% { transform: scale(.05) rotate(-50deg); filter: brightness(3.4); } 38% { transform: scale(1.2, 1.12) rotate(6deg); filter: brightness(1.7); }
+  58% { transform: scale(.92, 1.03) rotate(-3deg); filter: none; } 78% { transform: scale(1.04, .97) rotate(1.4deg); } 100% { transform: none; filter: none; }
+}
+/* o laço treme, desata-se e escorrega; a fita recolhe-se */
+.ntk-laco { position: absolute; left: 25%; top: 21%; width: 50%; transform-origin: 50% 52%; }
+.ntk.is-desatar .ntk-laco { animation: ntk-desata .78s cubic-bezier(.5, 0, .7, .4) both; }
+@keyframes ntk-desata { 0% { transform: none; } 18% { transform: scale(1.12) rotate(-6deg); } 34% { transform: scale(1.06) rotate(6deg); } 48% { transform: scale(1.1, .8); opacity: 1; } 100% { transform: translate(46%, 150%) rotate(75deg) scale(.7, .5); opacity: 0; } }
+.ntk-fita { clip-path: circle(75% at 50% 45%); }
+.ntk.is-desatar .ntk-fita { animation: ntk-recolhe .55s ease-in .22s both; }
+@keyframes ntk-recolhe { to { clip-path: circle(0% at 50% 45%); } }
+/* a tampa levanta-se, dá a volta e fica encostada por trás */
+.ntk.is-aberta .ntk-tampa { z-index: 1; animation: ntk-tampa 1.25s both; transform: translate(var(--tx), var(--ty)) rotate(var(--tr)) scale(.96); }
+@keyframes ntk-tampa {
+  0% { transform: none; z-index: 3; animation-timing-function: cubic-bezier(.3, 0, .3, 1); }
+  42% { transform: translate(calc(var(--tx) * .9), calc(var(--ty) * 1.75 - 14%)) rotateX(38deg) rotate(calc(var(--tr) * .4)) scale(1.08); z-index: 3; animation-timing-function: ease-in-out; }
+  43% { z-index: 1; }
+  82% { transform: translate(var(--tx), calc(var(--ty) + 4%)) rotate(calc(var(--tr) * 1.25)) scale(.95); }
+  100% { transform: translate(var(--tx), var(--ty)) rotate(var(--tr)) scale(.96); z-index: 1; }
+}
+/* cada peça salta para o lugar */
+.ntk-peca { position: absolute !important; width: 16.67%; transform: scale(0); }
+.ntk.is-aberta .ntk-peca { transform: none; animation: ntk-salta .62s cubic-bezier(.3, 1.5, .5, 1) calc(.5s + var(--i) * .075s) both; }
+@keyframes ntk-salta { 0% { transform: translateY(-60%) scale(0) rotate(-120deg); filter: brightness(2.4); } 55% { transform: translateY(-34%) scale(1.25) rotate(8deg); filter: brightness(1.4); } 100% { transform: none; filter: none; } }
+/* um reflexo passa por cima de vez em quando */
+.ntk-reflexo { position: absolute; inset: 5% 6% 9%; overflow: hidden; clip-path: polygon(50% 100%, 12% 60%, 0 32%, 8% 8%, 25% 0, 42% 6%, 50% 17%, 58% 6%, 75% 0, 92% 8%, 100% 32%, 88% 60%); }
+.ntk-reflexo::after { content: ""; position: absolute; inset: -20%; background: linear-gradient(105deg, transparent 42%, rgba(255, 250, 225, .6) 50%, transparent 58%); transform: translateX(-90%); }
+.ntk.is-pronta .ntk-reflexo::after { animation: ntk-reflexo 5.5s ease-in-out 1s infinite; }
+@keyframes ntk-reflexo { 0% { transform: translateX(-90%); } 26%, 100% { transform: translateX(90%); } }
+.ntk.is-pronta .ntk-caixa { animation: ntk-bate 5.5s ease-in-out infinite; }
+@keyframes ntk-bate { 0%, 70%, 100% { transform: none; } 75% { transform: scale(1.045); } 80% { transform: scale(.995); } 85% { transform: scale(1.035); } }
+@media (hover: hover) { .ntk.is-pronta:not(:disabled):hover .ntk-caixa { animation: none; transform: scale(1.06) rotate(-2deg); } }
+/* a despedida: a tampa volta, o coração bate uma vez e sobe em luz */
+.ntk.is-despedida .ntk-tampa { z-index: 3; transform: none; animation: ntk-fecha .62s cubic-bezier(.4, 0, .4, 1) both; }
+@keyframes ntk-fecha { 0% { transform: translate(var(--tx), var(--ty)) rotate(var(--tr)) scale(.96); z-index: 1; } 45% { transform: translate(calc(var(--tx) * .4), calc(var(--ty) - 22%)) rotate(calc(var(--tr) * .3)) scale(1.07); z-index: 3; } 100% { transform: none; z-index: 3; } }
+.ntk.is-despedida .ntk-caixa { animation: ntk-sobe 1.15s ease-in .6s both; }
+@keyframes ntk-sobe { 0% { transform: none; } 14% { transform: scale(1.14, 1.08); } 26% { transform: scale(.95); } 40% { transform: scale(1.1); filter: brightness(1.5); opacity: 1; } 100% { transform: translateY(-70vh) scale(.1) rotate(40deg); filter: brightness(3); opacity: 0; } }
+
+/* ao lado do leitor quando há largura; no telemóvel ao alto, pousado no canto de baixo */
+@media (min-width: 760px) { .ntk { --l: min(17rem, calc(50vw - 14.2rem), 62vh); left: calc(50% + 13.3rem); bottom: 0; } }
+@media (min-width: 760px) and (max-width: 1040px) { .ntk { --l: min(13rem, calc(50vw - 14.4rem)); --tx: 5%; --ty: -40%; --tr: 9deg; } }
+@media (max-width: 759px) {
+  .ntk { --l: 9.4rem; right: .6rem; top: calc(100% - 2.4rem); --tx: -64%; --ty: 7%; --tr: -20deg; }
+  .nt-cartao.is-folha .nt-corpo { --alto: calc(100dvh - clamp(4.5rem, 15dvh, 9rem) - 13.4rem); }
+  .nt-fundo.is-mensagem .nt-pend { padding-bottom: 0; margin-bottom: 5.6rem; }
+}
+@media (prefers-reduced-motion: reduce) { .ntk *, .ntk-monte, .ntk *::after { animation: none !important; transition: none !important; } .ntk.is-aberta .ntk-laco, .ntk.is-aberta .ntk-fita { opacity: 0; } }
+.ntk.is-aberta .ntk-laco { visibility: hidden; } .ntk.is-aberta .ntk-fita { visibility: hidden; }

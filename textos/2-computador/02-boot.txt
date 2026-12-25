@@ -1,5 +1,5 @@
 >>> boot --mundo=diogo
-[ ok ] núcleo carregado: matemática, código, café
+[ ok ] núcleo carregado: matemática, código, creatina
 [ ok ] firewall ativa. portas abertas: 0
 >>> ls ~/
 dados/  modelos/  segredos/  catarina/

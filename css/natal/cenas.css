@@ -1,0 +1,103 @@
+/* ==========================================================================
+   O NATAL, as quatro cenas do cadeado (js/natal/cenas.js). Classes com ntc-.
+   Tudo se desenha numa caixa de 340 x 340; --k estica-a ao ecrã.
+   ========================================================================== */
+.ntc-cena {
+  --k: clamp(.6, min(calc(100vw / 356px), calc((100vh - 12rem) / 340px)), 1.55);
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(.6rem, 2.5vh, 1.6rem);
+  overflow: hidden; opacity: 0; transition: opacity .6s ease; pointer-events: none;
+}
+.ntc-cena.is-on { opacity: 1; }
+.ntc-quadro { flex: none; position: relative; width: calc(340px * var(--k)); height: calc(312px * var(--k)); }
+.ntc-caixa { position: absolute; left: 0; top: 0; width: 340px; height: 340px; transform: scale(var(--k)); transform-origin: 0 0; }
+.ntc-caixa span { position: absolute; display: block; }
+.ntc-caixa .nt-sprite { line-height: 0; }
+.ntc-caixa svg { display: block; overflow: visible; }
+.ntc-frase {
+  flex: none; margin: 0; padding: 0 1.4rem; max-width: 24em; min-height: 2.6em; text-align: center; text-wrap: balance;
+  font: italic 500 clamp(1.4rem, 5.8vw, 1.95rem)/1.3 var(--livro); color: var(--luz); text-shadow: 0 1px 14px rgba(10, 12, 34, .75);
+  opacity: 0; transform: translateY(6px); transition: opacity 1s ease, transform 1s var(--ease);
+}
+.ntc-frase.is-on { opacity: 1; transform: none; }
+
+.ntc-halo { width: 0; height: 0; }
+.ntc-halo::before { content: ""; position: absolute; left: calc(var(--h, 120px) / -2); top: calc(var(--h, 120px) / -2); width: var(--h, 120px); height: var(--h, 120px); border-radius: 50%; background: radial-gradient(closest-side, var(--c, rgba(255, 214, 140, .55)), transparent); }
+
+/* ------------------------------------------------------------ a fechadura */
+.ntc-halo--livro { --h: 520px; --c: rgba(255, 205, 128, .66); opacity: 0; transition: opacity 1.2s ease; }
+.ntc-livro__sombra { border-radius: 50%; background: radial-gradient(closest-side, rgba(8, 8, 28, .6), transparent); }
+.ntc-fech { transform-origin: 50% 60%; }
+.ntc-fech__arco { transform-origin: 112px 176px; }
+.is-parada .ntc-fech__arco { transform: translateY(-38px); }
+.ntc-halo--pino { --h: 46px; --c: rgba(255, 226, 140, .95); opacity: 0; }
+.ntc-fech__linha { border-radius: 2px; background: #fff3c4; box-shadow: 0 0 14px 4px rgba(255, 214, 120, .95); opacity: 0; transform-origin: 0 50%; }
+.ntc-fech__campo { overflow: hidden; border-radius: 7px; transition: box-shadow .5s; }
+.is-aberto .ntc-fech__campo { box-shadow: inset 0 0 22px rgba(255, 196, 90, .85); }
+.ntc-fech__pontos, .ntc-fech__nome { inset: 0; display: flex !important; align-items: center; justify-content: center; color: #26304a; }
+.ntc-fech__pontos { transition: opacity .35s, filter .35s; }
+.ntc-fech__pontos i { width: 19.2px; text-align: center; font: 700 30px/1 var(--maquina); font-style: normal; opacity: 0; transform: scale(.2); transition: transform .28s cubic-bezier(.3, 2.2, .5, 1), opacity .1s; }
+.ntc-fech__pontos i.is-on { opacity: 1; transform: none; }
+.ntc-fech__nome { font: 40px/1 var(--mao); -webkit-text-stroke: .7px #a13450; color: #a13450; white-space: nowrap; opacity: 0; clip-path: inset(-20% 100% -20% 0); transition: clip-path 1.1s ease .5s, opacity .2s ease .45s; }
+.is-aberto .ntc-fech__pontos { opacity: 0; filter: blur(4px); } .is-aberto .ntc-fech__nome { opacity: 1; clip-path: inset(-20% 0 -20% 0); }
+.ntc-letra { width: 22px; height: 22px; margin: -11px; opacity: 0; background: #fff3c4; clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); }
+.ntc-onda { width: 0; height: 0; opacity: 0; }
+.ntc-onda::before { content: ""; position: absolute; left: -150px; top: -150px; width: 294px; height: 294px; border: 3px solid #ffe9ad; border-radius: 50%; box-shadow: 0 0 30px rgba(255, 210, 120, .9), inset 0 0 30px rgba(255, 210, 120, .7); }
+.ntc-raios {
+  opacity: 0; transition: opacity 1.4s ease .5s; transform-origin: 50% 100%;
+  background: conic-gradient(from -42deg at 50% 100%, transparent 0 6deg, rgba(255, 226, 160, .3) 14deg, transparent 24deg 30deg, rgba(255, 226, 160, .4) 42deg, transparent 52deg 56deg, rgba(255, 226, 160, .26) 66deg, transparent 80deg);
+  -webkit-mask: radial-gradient(100% 100% at 50% 100%, #000 10%, transparent 88%); mask: radial-gradient(100% 100% at 50% 100%, #000 10%, transparent 88%);
+}
+.is-aberto > .ntc-halo--livro, .is-aberto > .ntc-raios { opacity: 1; }
+.ntc-fagulha { width: var(--t); height: var(--t); border-radius: 50%; background: #ffdf92; box-shadow: 0 0 6px 1px rgba(255, 205, 110, .7); opacity: 0; }
+.ntc-fagulha--estrela { border-radius: 0; box-shadow: none; width: calc(var(--t) * 2.2); height: calc(var(--t) * 2.2); background: #fff0bd; clip-path: polygon(50% 0, 58% 42%, 100% 50%, 58% 58%, 50% 100%, 42% 58%, 0 50%, 42% 42%); }
+.is-aberto .ntc-fagulha { animation: ntc-sobe var(--v) cubic-bezier(.1, .6, .4, 1) var(--d) both; }
+@keyframes ntc-sobe { 0% { opacity: 0; transform: none; } 18% { opacity: 1; } 65% { opacity: .9; } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)); } }
+
+/* --------------------------------------------------------------- a viagem */
+.ntc-halo--globo { --h: 480px; --c: rgba(150, 205, 220, .3); }
+.ntc-globo { -webkit-mask: linear-gradient(#000 74%, transparent 98%); mask: linear-gradient(#000 74%, transparent 98%); }
+.ntc-globo__roda { transform-origin: 50% 50%; will-change: transform; }
+.ntc-globo__luz { border-radius: 50%; background: radial-gradient(circle at 34% 14%, rgba(255, 236, 210, .42), transparent 36%), radial-gradient(circle at 44% 38%, transparent 52%, rgba(24, 24, 66, .5) 86%); }
+.ntc-aviao { width: 54px; height: 40px; transform-origin: 50% 50%; will-change: transform; }
+.ntc-traco { width: 7px; height: 2.6px; border-radius: 2px; background: #fff6e6; opacity: 0; }
+.ntc-halo--mesa { --h: 150px; --c: rgba(255, 208, 130, .6); opacity: 0; z-index: -1; }
+.ntc-nuvem { opacity: .55; animation: ntc-deriva 9s linear both; }
+.ntc-nuvem--b { opacity: .38; animation-duration: 13s; }
+.ntc-nuvem--b svg { transform: scale(.7); }
+@keyframes ntc-deriva { from { transform: translateX(16px); } to { transform: translateX(-34px); } }
+
+/* ---------------------------------------------------------------- o cofre */
+.ntc-halo--cofre { --h: 440px; --c: rgba(255, 200, 120, .5); opacity: 0; transition: opacity 1.2s ease; }
+.is-aberto > .ntc-halo--cofre { opacity: 1; }
+.ntc-chao { border-radius: 50%; background: radial-gradient(closest-side, rgba(8, 8, 30, .55), transparent); }
+.ntc-cofre { perspective: 700px; }
+.ntc-cofre__luz { border-radius: 6px; background: radial-gradient(70% 70% at 50% 55%, #fff2c4, rgba(255, 200, 110, .75) 45%, rgba(255, 170, 90, .15)); opacity: 0; transition: opacity .7s ease; }
+.is-aberto .ntc-cofre__luz { opacity: .92; }
+.ntc-porta { transform-style: preserve-3d; transform-origin: 0 50%; transition: transform 1s cubic-bezier(.45, 0, .2, 1); }
+.ntc-porta__f, .ntc-porta__t { inset: 0; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+.ntc-porta__t { transform: rotateY(180deg); }
+.is-aberto .ntc-porta { transform: rotateY(-116deg); }
+.ntc-disco { width: 64px; height: 64px; transform-origin: 50% 50%; }
+.ntc-tomo { width: 24px; height: 32px; transform-origin: 50% 50%; opacity: 0; will-change: transform; }
+
+/* --------------------------------------------------------------- a tomada */
+.ntc-halo--luzes { --h: 460px; --c: rgba(255, 196, 120, .42); opacity: 0; transition: opacity 1.8s ease; }
+.is-acesa > .ntc-halo--luzes { opacity: 1; }
+.ntc-cabo { transform-origin: 34px 50%; }
+.ntc-recorte { overflow: hidden; }
+.ntc-corrente path { fill: none; stroke: #fff3c4; stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: 100 200; opacity: 0; }
+.ntc-corrente .ntc-corrente__h { stroke: rgba(255, 206, 110, .4); stroke-width: 9; }
+.ntc-halo--faisca { --h: 130px; --c: rgba(255, 244, 200, .95); opacity: 0; }
+.ntc-luz { transform: rotate(var(--r)); transform-origin: 50% 0; }
+.ntc-luz__on { inset: 0; opacity: 0; }
+.ntc-luz__on > .ntc-halo { left: 13px; top: 22px; --h: 92px; --c: var(--cor); opacity: .62; }
+
+@media (max-height: 480px) {
+  .ntc-cena { --k: clamp(.6, calc((100vh - 7.4rem) / 312px), 1); gap: .3rem; }
+  .ntc-frase { max-width: none; min-height: 1.4em; font-size: 1.4rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ntc-cena, .ntc-frase, .ntc-caixa span { transition: none; animation: none !important; }
+  .is-parada .ntc-corrente path { opacity: 1; }
+  .is-parada .ntc-fagulha { opacity: .85; transform: translateY(-46px); }
+}

@@ -159,6 +159,14 @@
 }
 .mesa-nota__p { display: block; }
 .mesa-nota__p + .mesa-nota__p { margin-top: 0.7em; }
+/* tablet ao alto: o botão da música sobe, como no telemóvel, para não tapar o bilhete */
+@media (min-width: 701px) and (max-aspect-ratio: 85/100) {
+  body.is-mesa .music { top: 0.75rem; bottom: auto; }
+  body.is-mesa .music-panel { top: 3.6rem; bottom: auto; }
+}
+/* no telemóvel o bilhete é mais compacto, para caber inteiro entre o teclado e o fundo do ecrã */
+.mesa[data-modo="m"] .mesa-nota { padding: 0.5em 0.7em 0.55em; line-height: 1.28; }
+.mesa[data-modo="m"] .mesa-nota__p + .mesa-nota__p { margin-top: 0.5em; }
 .mesa-nota.ph { border: 1.5px dashed rgba(42, 47, 87, 0.45); }
 .mesa.is-agarrar .mesa-nota { opacity: 0.85; }
 

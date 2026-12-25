@@ -1,0 +1,37 @@
+/* ==========================================================================
+   O NATAL, o mosaico e a pista final (js/natal/mosaico.js). Classes com ntm-.
+   ========================================================================== */
+.ntm { position: absolute; inset: 0; overflow: hidden; color: var(--luz); font-family: var(--livro); cursor: pointer; transition: opacity .5s ease; }
+.ntm.is-fora { opacity: 0; }
+.ntm-tela { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ntm-brilho { position: absolute; left: 50%; top: 45%; width: 130vmax; height: 130vmax; margin: -65vmax; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 206, 140, .34), rgba(214, 110, 130, .13) 34%, transparent 70%); animation: ntm-abre 3.4s ease-out both; }
+@keyframes ntm-abre { from { opacity: 0; transform: scale(.25); } }
+.ntm-foto { position: absolute; margin: 0; opacity: 0; background: #1b1626; box-shadow: 0 0 0 7px #fbf4e4, 0 0 60px rgba(255, 206, 140, .35), 0 24px 50px rgba(4, 4, 22, .6); }
+.ntm-foto img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.ntm.is-foto .ntm-foto { opacity: 1; transition: opacity .35s ease; }
+.ntm.is-foto .ntm-tela { opacity: 0; transition: opacity .3s ease .2s; }
+.ntm-texto { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .2rem; padding: 1rem; }
+
+/* as janelas do cadeado: marfim com aro de latão */
+.ntm-data { --n: clamp(2.1rem, 10vw, 4.2rem); margin: 0; display: flex; align-items: center; font: 600 var(--n)/1 var(--livro); font-variant-numeric: lining-nums tabular-nums; opacity: 0; transform: translateY(18px); transition: opacity .5s ease, transform .7s var(--ease); }
+.ntm.is-codigo .ntm-data { opacity: 1; transform: none; }
+.ntm-janela { position: relative; display: block; overflow: hidden; height: 1.5em; border-radius: 6px; color: #3a2230; box-shadow: 0 0 0 2.5px #6b4127, 0 0 0 5px #d9ad55, 0 14px 26px rgba(4, 4, 22, .5);
+  background: linear-gradient(180deg, #b79a66, #fbf1d8 24%, #fdf6e4 62%, #c4a874); transition: width 1.4s cubic-bezier(.5, 0, .2, 1); }
+.ntm-numeros { display: flex; height: 100%; transition: transform 1.4s cubic-bezier(.5, 0, .2, 1); }
+.ntm-casa { position: relative; width: 1em; height: 1.5em; overflow: hidden; }
+.ntm-casa + .ntm-casa { box-shadow: -1.5px 0 0 #a98352; }
+.ntm-casa i, .ntm-palavra { display: block; height: 1.5em; line-height: 1.5em; font-style: normal; text-align: center; text-shadow: 0 1px 0 rgba(255, 255, 255, .8); }
+.ntm-casa i::before { content: attr(data-antes); position: absolute; left: 0; right: 0; bottom: 100%; white-space: pre; }
+.is-codigo .ntm-casa i { animation: ntm-roda .75s cubic-bezier(.2, .9, .3, 1.12) both; }
+.is-codigo .ntm-casa + .ntm-casa i { animation-delay: .19s; }
+.is-codigo .ntm-janela ~ .ntm-janela .ntm-casa i { animation-delay: .38s; } .is-codigo .ntm-janela ~ .ntm-janela .ntm-casa + .ntm-casa i { animation-delay: .57s; }
+@keyframes ntm-roda { from { transform: translateY(6em); } }
+.ntm-de { max-width: 0; margin: 0 .1em; overflow: hidden; opacity: 0; font-size: .6em; font-style: italic; font-weight: 500; white-space: nowrap; transition: max-width 1.4s cubic-bezier(.5, 0, .2, 1), margin 1.4s cubic-bezier(.5, 0, .2, 1), opacity .6s ease .3s; }
+.ntm-palavra { position: absolute; left: 0; top: 0; padding: 0 .28em; white-space: nowrap; font-size: .82em; height: 1.83em; line-height: 1.75em; transform: translateY(105%); transition: transform 1.4s cubic-bezier(.5, 0, .2, 1); }
+.ntm-de--antes { margin: 0; }
+.is-dia .ntm-de { max-width: 2.4em; margin: 0 .34em; opacity: 1; } .is-dia .ntm-de--antes { margin-left: 0; }
+.is-dia .ntm-janela ~ .ntm-janela .ntm-numeros { transform: translateY(-105%); } .is-dia .ntm-palavra { transform: none; }
+.ntm-dito { margin: .5rem 0 0; font: clamp(3.4rem, 15vw, 5.4rem)/1 var(--mao); color: #ffdca0; text-shadow: 0 0 26px rgba(255, 190, 110, .55); clip-path: inset(-30% 100% -30% -10%); }
+.is-dito .ntm-dito { clip-path: inset(-30% -10% -30% -10%); transition: clip-path 1.3s cubic-bezier(.4, 0, .3, 1); }
+@media (max-height: 480px) { .ntm-data { --n: 2.6rem; } .ntm-dito { font-size: 3.4rem; } }
+.ntm.is-calmo *, .ntm.is-calmo { animation: none !important; transition-duration: .01s !important; transition-delay: 0s !important; }

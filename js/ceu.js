@@ -740,8 +740,7 @@ void main(){
 
   function compile(gl, type, src) {
     const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
-    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
-    return s;
+    return s; // os erros veem-se depois de ligar o programa: perguntar já obrigava a página a esperar
   }
 
   function resize() {
@@ -791,7 +790,7 @@ void main(){
 
   function frame(now) {
     requestAnimationFrame(frame);
-    if (!st.visible || document.hidden) return;
+    if (!st.visible || st.pausa || document.hidden) return;
     const dt = Math.min(0.1, (now - (st.last || now)) / 1000); st.last = now;
     const gl = st.gl, u = st.u;
     st.target = st.lock ? lockScene(now) : targetScene();
@@ -845,7 +844,24 @@ void main(){
       gl.attachShader(prog, compile(gl, gl.VERTEX_SHADER, VERT));
       gl.attachShader(prog, compile(gl, gl.FRAGMENT_SHADER, FRAG));
       gl.linkProgram(prog);
-      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+      // em Windows, compilar isto pela primeira vez pode levar muitos segundos: faz-se em segundo plano,
+      // com o céu parado do CSS à vista, e o céu a sério aparece quando estiver pronto
+      const par = gl.getExtension('KHR_parallel_shader_compile');
+      if (!par) { this.montar(gl, prog); return true; }
+      canvas.style.opacity = '0';
+      const espera = () => {
+        if (gl.isContextLost()) { canvas.remove(); return; }
+        if (!gl.getProgramParameter(prog, par.COMPLETION_STATUS_KHR)) { setTimeout(espera, 60); return; }
+        try { this.montar(gl, prog); } catch (e) { console.warn('Céu:', e); canvas.remove(); document.body.classList.remove('has-ceu'); return; }
+        requestAnimationFrame(() => requestAnimationFrame(() => { canvas.style.transition = 'opacity 1.2s ease'; canvas.style.opacity = '1'; }));
+      };
+      setTimeout(espera, 0);
+      return true;
+    },
+    // o programa está pronto: prepara o que falta e começa a desenhar
+    montar(gl, prog) {
+      const canvas = st.canvas;
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog) || gl.getAttachedShaders(prog).map((s) => gl.getShaderInfoLog(s)).join(' '));
       gl.useProgram(prog); st.prog = prog;
       const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
@@ -857,7 +873,7 @@ void main(){
       resize(); scan();
       window.addEventListener('resize', resize);
       window.addEventListener('pointermove', (e) => { st.mouseT = [e.clientX / window.innerWidth, 1 - e.clientY / window.innerHeight]; }, { passive: true });
-      canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); st.visible = false; });
+      canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); st.visible = false; canvas.style.display = 'none'; }); // fica o céu pintado em CSS
       requestAnimationFrame(frame);
       return true;
     },
@@ -872,6 +888,8 @@ void main(){
     // para outras partes da página saberem a cena atual (ex.: cor do texto)
     get travel() { return st.travel; },
     /* fixa a cena (e quanto dela é máquina), ignorando o scroll; transição de ms */
+    // quando outra coisa tapa o céu, fica parado para o telemóvel respirar
+    pausar(sim) { st.pausa = !!sim; },
     lock(scene, ascii = 0, { ms = 1200 } = {}) {
       if (!FLAT[scene]) return false;
       const from = (st.cur || (st.lock ? lockScene(performance.now()) : targetScene())).slice();

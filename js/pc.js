@@ -1,6 +1,7 @@
 /* ==========================================================================
    pc.js — O interior do computador antigo (CRT bege), visto muito de perto.
    window.Pc.open({ clips, blog, onSair }) -> { close() }
+   clips: o objeto dos clips ASCII, ou uma promessa dele (ainda a descarregar)
 
    Sequência: power-on CRT (linha + flash + degauss + boot) → flores ASCII
    (crescer → viver) → clique: aproximação + glitch → a prenda a flutuar →
@@ -229,19 +230,20 @@
     }
 
     /* ---- player ASCII + WebGL ---- */
-    var clipFlores = acharClip(cfg.clips, ['flores', 'lirios', 'lírios']);
-    var clipPrenda = acharClip(cfg.clips, ['prenda', 'urso', 'teddy']);
-    var player = null;
-    if (window.Ascii && typeof window.Ascii.player === 'function' && (clipFlores || clipPrenda)) {
-      try {
-        player = window.Ascii.player(src, {
-          fundo: '#05030a', glow: 0.6, estrelas: true, fonte: '"Spline Sans Mono", monospace'
-        });
-      } catch (e) { player = null; }
+    var clipFlores = null, clipPrenda = null, player = null, gl = null;
+    function montarPlayer(clips) {
+      clipFlores = acharClip(clips, ['flores', 'lirios', 'lírios']);
+      clipPrenda = acharClip(clips, ['prenda', 'urso', 'teddy']);
+      if (window.Ascii && typeof window.Ascii.player === 'function' && (clipFlores || clipPrenda)) {
+        try {
+          player = window.Ascii.player(src, {
+            fundo: '#05030a', glow: 0.6, estrelas: true, fonte: '"Spline Sans Mono", monospace'
+          });
+        } catch (e) { player = null; }
+      }
+      if (player && !rm) gl = criarGL(glc, src);
+      if (!gl) { glc.remove(); glc = null; root.classList.add('pc-sem-gl'); }
     }
-    var gl = null;
-    if (player && !rm) gl = criarGL(glc, src);
-    if (!gl) { glc.remove(); glc = null; root.classList.add('pc-sem-gl'); }
 
     var glitchAlvo = 0, glitchAtual = 0, curva = 0.075, raf = 0, t0 = performance.now(), visivel = true;
     function loop(agora) {
@@ -299,8 +301,13 @@
       setFase('boot');
       await espera(rm ? 60 : 380);
       if (!ok(e)) return;
-      root.classList.add('is-ligado');
       led.classList.add('is-on');
+      // os clips podem ainda vir a caminho: a luz acende e o ecrã fica escuro, a aquecer (no máximo 15 s; sem eles, vai direto ao blog)
+      var clips = null;
+      await corrida(Promise.resolve(cfg.clips).then(function (c) { clips = c; }), 15000);
+      if (!ok(e)) return;
+      montarPlayer(clips || window.ASCII_CLIPS);
+      root.classList.add('is-ligado');
       if (!rm) {
         root.classList.add('is-ligar');
         await espera(1150);
@@ -390,6 +397,7 @@
     }
 
     async function prenda(comZoom) {
+      if (!clipPrenda) { blog(); return; } // não chegou (falha de rede)
       var e = ++etapa;
       setFase('zoom');
       esconderDica();

@@ -168,10 +168,11 @@
       sujoGlow = false;
     }
 
+    // clientWidth/Height e não o retângulo no ecrã: enquanto o computador liga, o CSS tem-no espalmado
     function resize() {
       var r = canvas.getBoundingClientRect();
-      cssW = Math.max(1, r.width || canvas.clientWidth || 300);
-      cssH = Math.max(1, r.height || canvas.clientHeight || 150);
+      cssW = Math.max(1, canvas.clientWidth || r.width || 300);
+      cssH = Math.max(1, canvas.clientHeight || r.height || 150);
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       W = Math.round(cssW * dpr); H = Math.round(cssH * dpr);
       if (canvas.width !== W) canvas.width = W;

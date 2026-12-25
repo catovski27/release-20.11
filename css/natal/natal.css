@@ -1,0 +1,202 @@
+/* ==========================================================================
+   O NATAL (js/natal/natal.js): a corda por cima da mesa e o cartão que desce.
+   Classes com o prefixo nt-.
+   ========================================================================== */
+
+/* ---------------------------------------------------------------- a corda */
+.nt-corda {
+  position: absolute; top: 0; z-index: 14; width: 112px; translate: -56px 0; transform-origin: 0 0; /* o sítio, o tamanho e a escala vêm do JS */
+  padding: 0; border: 0; background: none; cursor: grab;
+  touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+  transition: opacity .5s ease, transform .9s var(--ease); animation: nt-chega 1.3s cubic-bezier(.3, 1.35, .5, 1) .5s backwards;
+}
+.nt-corda.is-puxar { cursor: grabbing; }
+.nt-corda.is-fora { transform: translateY(-125%); pointer-events: none; transition: transform .45s cubic-bezier(.5, 0, .8, .5) .12s; }
+.nt-corda__balanco, .nt-corda__fio { position: absolute; inset: 0; display: block; pointer-events: none; }
+.nt-corda__balanco { transform-origin: 50% 0; animation: nt-balanco 9s ease-in-out 3s infinite; }
+.nt-corda.is-puxar .nt-corda__balanco { animation-play-state: paused; }
+.nt-corda__fio { will-change: transform; }
+.nt-corda svg { display: block; overflow: visible; filter: drop-shadow(0 3px 4px rgba(42, 35, 72, .3)); transition: filter .25s; }
+.nt-corda:hover svg, .nt-corda.is-pronta svg { filter: drop-shadow(0 0 9px rgba(255, 232, 170, .75)); }
+.nt-corda__txt { font-family: var(--livro); font-style: italic; font-weight: 600; fill: var(--tinta); }
+.nt-corda:focus-visible { outline: 2px solid var(--ouro); outline-offset: -2px; border-radius: 6px; }
+
+/* balança um pouco, acalma e fica quieta uns segundos */
+@keyframes nt-balanco {
+  0%, 52%, 100% { transform: rotate(0); }
+  60% { transform: rotate(2.2deg); } 70% { transform: rotate(-1.7deg); }
+  80% { transform: rotate(1deg); } 90% { transform: rotate(-.5deg); }
+}
+/* ninguém lhe tocou: balança mais e mais vezes */
+.nt-corda.is-chama .nt-corda__balanco { animation: nt-chama 4.5s ease-in-out infinite; }
+@keyframes nt-chama {
+  0%, 40%, 100% { transform: rotate(0); }
+  50% { transform: rotate(5deg); } 62% { transform: rotate(-4deg); }
+  74% { transform: rotate(2.4deg); } 87% { transform: rotate(-1.2deg); }
+}
+@keyframes nt-chega { from { transform: translateY(-115%); } to { transform: none; } }
+
+/* faz parte da mesa: com o livro na mão ou a caminho do computador, fica no sítio e não se puxa */
+.mesa.is-acordar .nt-corda { opacity: 0; } .mesa:is(.is-acordar, .is-agarrar, .is-zoom, .is-pc) .nt-corda { pointer-events: none; }
+
+/* --------------------------------------------------------------- o cartão */
+.nt-fundo {
+  position: fixed; inset: 0; z-index: 7600; overflow: hidden;
+  background: linear-gradient(180deg, rgba(13, 17, 46, .3), rgba(13, 15, 40, .74) 62%, rgba(11, 12, 32, .86));
+  opacity: 0; transition: opacity 1.1s ease;
+}
+.nt-fundo.is-on { opacity: 1; }
+.nt-rolo { position: absolute; left: 0; right: 0; top: 0; height: 100vh; height: 100dvh; overflow: hidden auto; overscroll-behavior: contain; padding: 0 1rem 1.5rem; }
+.nt-pend {
+  position: relative; width: min(33rem, 100%); margin: 0 auto; padding-top: clamp(4.5rem, 15dvh, 9rem);
+  transform: translateY(-105%); transform-origin: 50% -20vh; transition: padding-top .3s var(--ease);
+}
+.nt-fundo.is-on .nt-pend { transform: none; animation: nt-desce 1.5s both; }
+.nt-fundo:not(.is-on) .nt-pend { transition: transform .55s cubic-bezier(.6, 0, .8, .4); }
+/* cai com o peso do papel, o cordel estica e o cartão ainda oscila um pouco */
+@keyframes nt-desce {
+  0% { transform: translateY(-105%) rotate(0); animation-timing-function: cubic-bezier(.4, 0, .5, 1); }
+  48% { transform: translateY(16px) rotate(.9deg); animation-timing-function: ease-in-out; }
+  66% { transform: translateY(-6px) rotate(-.7deg); animation-timing-function: ease-in-out; }
+  83% { transform: translateY(2px) rotate(.3deg); animation-timing-function: ease-in-out; }
+  100% { transform: none; }
+}
+.nt-pendura { position: relative; z-index: 2; display: block; margin: 0 auto -28px; pointer-events: none; }
+.nt-cartao {
+  position: relative; padding: 2.9rem clamp(1.4rem, 6vw, 2.6rem) 1.3rem; outline: none;
+  color: var(--tinta); background: var(--grain), var(--papel); background-blend-mode: multiply; border-radius: 3px;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .5) inset, 0 22px 50px rgba(6, 6, 24, .5);
+}
+.nt-tit { text-wrap: balance; margin: 0 0 .7rem; font-style: italic; font-weight: 500; font-size: 1.15rem; line-height: 1.3; color: #a13450; }
+.nt-verso { font-size: clamp(1.3rem, 5.4vw, 1.45rem); line-height: 1.32; text-wrap: balance; }
+.nt-verso span { display: block; }
+.nt-verso span:last-child { margin-top: .55em; }
+.nt-voltar:focus-visible { outline: 2px solid #a13450; outline-offset: 3px; }
+.nt-voltar { display: block; margin: .4rem auto 0; padding: .6rem 1rem; font: italic 1.02rem/1.2 var(--livro); color: var(--tinta-2); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .25em; }
+.nt-voltar:hover { color: var(--tinta); }
+
+/* ---------------------------------------------------------- a avaliação */
+/* o verso do cartão é um leitor: corpo escuro, ecrã de papel, e a avaliação como uma página */
+.nt-cartao.is-folha {
+  max-width: 25rem; margin: 0 auto; padding: 1.05rem 1.05rem 2.5rem; border-radius: 20px;
+  background: linear-gradient(160deg, #3d3e44, #26272c 45%, #1d1e22);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, .3), inset 0 0 0 1px rgba(0, 0, 0, .5), 0 26px 60px rgba(4, 4, 20, .65);
+}
+.nt-cartao.is-folha .nt-corpo {
+  display: flex; flex-direction: column; --alto: calc(100dvh - clamp(4.5rem, 15dvh, 9rem) - 6.2rem); min-height: min(29rem, 62vh, var(--alto)); max-height: var(--alto); padding: 2.6rem 1.5rem 1rem;
+  overflow: hidden auto; overscroll-behavior: contain; outline: none; scrollbar-width: thin; scrollbar-color: rgba(0, 0, 0, .35) transparent;
+  color: #1d1d1b; background: linear-gradient(180deg, #ecebe5, #e4e3dd); border-radius: 4px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .35), inset 0 2px 5px rgba(0, 0, 0, .2);
+}
+/* o laço do cordel é a saída discreta; na mensagem, é o coração ao lado (css/natal/coracao.css) */
+.nt-laco { position: absolute; z-index: 3; left: 50%; width: 5rem; height: 3.6rem; margin: -.4rem 0 0 -2.5rem; border-radius: 40%; cursor: pointer; }
+.nt-laco:focus-visible { outline: 2px solid var(--ouro); }
+.nt-cartao.is-folha.is-apagar .nt-corpo { animation: nt-tinta-pisca .75s steps(1) both; }
+@keyframes nt-tinta-pisca { 0% { filter: invert(1); } 28% { filter: none; } 46% { filter: invert(1); } 62%, 100% { filter: brightness(.86) contrast(.02); } }
+@keyframes nt-tinta { from { opacity: 0; } to { opacity: 1; } }
+
+/* ------------------------------------------------- o palco e as estrelas */
+.nt-palco { position: absolute; inset: 0; z-index: 4; overflow: hidden; visibility: hidden; }
+.nt-fundo.is-cena .nt-palco { visibility: visible; }
+.nt-pend { transition: padding-top .3s var(--ease), translate .6s cubic-bezier(.5, 0, .3, 1), opacity .4s; }
+.nt-fundo.is-cena .nt-pend { translate: 0 -120vh; }
+/* o acerto: o papel apaga-se no sítio, enquanto as palavras se soltam em luz (js/natal/acerto.js) */
+.nt-fundo.is-cena.is-acerto .nt-pend { translate: none; opacity: 0; transition: opacity .9s ease .3s; }
+.nta { position: absolute; inset: 0; overflow: hidden; cursor: pointer; }
+.nta-tela { position: absolute; inset: 0; width: 100%; height: 100%; }
+.nta-brilho { position: absolute; left: 50%; top: 50%; width: 150vmin; height: 150vmin; margin: -75vmin; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 214, 150, .5), rgba(240, 130, 140, .2) 42%, transparent); opacity: 0; transform: scale(.3); transition: opacity 1.1s ease, transform 1.8s cubic-bezier(.15, .8, .3, 1); }
+.nta.is-desenho .nta-brilho { opacity: .5; transform: scale(.72); } .nta.is-frase .nta-brilho { opacity: .85; transform: none; } .nta.is-neve .nta-brilho { opacity: 0; }
+.nta-dito { position: absolute; left: 0; right: 0; top: 50%; margin: 0; padding: 0 1rem; translate: 0 -60%; text-align: center; font: 5.4rem/.9 var(--mao); color: #ffdca0; opacity: 0; }
+.nta-dito span { display: block; }
+.nta.is-parado .nta-dito { opacity: 1; }
+.nta-nota { position: absolute; left: 0; right: 0; top: 74%; margin: 0; padding: 0 1rem; text-align: center; font-style: italic; font-size: 1.35rem; color: var(--luz); text-shadow: 0 1px 12px rgba(8, 8, 34, .9); opacity: 0; transition: opacity 1.2s ease 1.5s; }
+.nta.is-frase .nta-nota { opacity: 1; } .nta.is-neve .nta-nota { opacity: 0; transition: opacity .6s ease; }
+.nt-fundo.is-ceu, .nt-fundo.is-mensagem { background: linear-gradient(180deg, rgba(13, 17, 46, .08), rgba(13, 15, 40, .3)); }
+.nt-fundo::before { content: ""; position: absolute; inset: 0; background: rgba(9, 11, 33, .7); opacity: 0; transition: opacity .8s; pointer-events: none; }
+.nt-fundo.is-pista::before, .nt-fundo.is-fotos::before { opacity: 1; }
+body.nt-so-ceu .mesa, body.nt-so-ceu .music { opacity: 0; pointer-events: none; transition: opacity 1.4s ease; }
+body:has(.nt-fundo.is-cena) .music, body:has(.nt-fundo.is-cena) .music-panel { opacity: 0; pointer-events: none; }
+.nt-astros { position: absolute; inset: 0; pointer-events: none; transition: opacity .8s; }
+.nt-fundo.is-cena .nt-astros, .nt-fundo.is-mensagem .nt-astros { opacity: 0; }
+.nt-astro { position: absolute; width: 26px; height: 26px; margin: -13px; opacity: 0; transform: translateY(38vh) scale(2.6); transition: transform 1.5s var(--ease), opacity .5s;
+  background: radial-gradient(circle, #fffbe6 0 9%, rgba(255, 226, 150, .75) 16%, rgba(255, 214, 130, .22) 38%, transparent 66%); }
+.nt-astro::after { content: ""; position: absolute; inset: 2px; background: #fff3c9; clip-path: polygon(50% 0, 54% 46%, 100% 50%, 54% 54%, 50% 100%, 46% 54%, 0 50%, 46% 46%); }
+.nt-astro.is-acesa { opacity: 1; transform: none; }
+.nt-astro:nth-child(1) { left: 11%; top: 9%; } .nt-astro:nth-child(2) { left: 29%; top: 4.5%; }
+.nt-astro:nth-child(3) { left: 66%; top: 10.5%; } .nt-astro:nth-child(4) { left: 89%; top: 13%; }
+/* ------------------------------------------------------------- o cadeado */
+.nt-pend.is-cadeado .nt-cartao, .nt-pend:not(.is-cadeado) .nt-sitio { display: none; }
+.nt-pend.is-cadeado { width: 100%; padding-top: clamp(2.6rem, 9dvh, 6rem); }
+.nt-sprite { display: block; } .nt-sprite svg { display: block; width: 100%; height: auto; overflow: visible; }
+.nt-cad { --l: min(21.5rem, 88vw, 52dvh); position: relative; width: var(--l); margin: 0 auto; text-align: center; outline: none; }
+.nt-cad__caixa { position: relative; margin-top: -4px; }
+.nt-cad__arco { width: 56%; margin: 0 auto -27.7%; transform-origin: 14.4% 70%; transition: transform .7s cubic-bezier(.3, 1.6, .5, 1); }
+.nt-cad__corpo { position: relative; z-index: 1; filter: drop-shadow(0 18px 22px rgba(5, 5, 24, .5)); }
+.nt-cad__rodas { position: absolute; left: 8.6%; right: 8.6%; top: 20.6%; height: 54.8%; display: flex; gap: 2.4%; }
+.nt-roda {
+  --raio: calc(var(--l) * .185); position: relative; flex: 1; min-width: 0; overflow: hidden; border-radius: 5px; cursor: grab; outline: none;
+  touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+  perspective: 620px; background: #241a24; box-shadow: 0 0 0 2px #5d3b2c;
+}
+.nt-roda.is-dedo { cursor: grabbing; }
+.nt-roda:focus-visible { box-shadow: 0 0 0 3px var(--luz), 0 0 0 5px var(--rosa); }
+.nt-roda__tambor { position: absolute; inset: 0; transform-style: preserve-3d; will-change: transform; }
+.nt-roda__face {
+  position: absolute; left: 0; right: 0; top: 50%; height: calc(var(--raio) * .655); margin-top: calc(var(--raio) * -.3275);
+  display: grid; place-items: center; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  transform: rotateX(calc(var(--n) * -36deg)) translateZ(var(--raio));
+  font: 600 calc(var(--l) * .128)/1 var(--livro); font-variant-numeric: lining-nums tabular-nums; color: #3a2230;
+  background: linear-gradient(180deg, #d9c49a, #fbf1d8 22%, #fdf6e4 60%, #dcc79c); border-block: 1px solid #a98352;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .8);
+}
+/* o vidro: sombra em cima e em baixo, e a linha onde se lê */
+.nt-roda__vidro { position: absolute; inset: 0; pointer-events: none; transition: box-shadow .5s, background .5s;
+  background: linear-gradient(180deg, rgba(30, 16, 34, .82), rgba(30, 16, 34, .12) 32%, transparent 42% 58%, rgba(30, 16, 34, .16) 68%, rgba(30, 16, 34, .85)); }
+.nt-roda__vidro svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.nt-roda__vidro path { fill: none; stroke: #2a1420; stroke-width: 2; vector-effect: non-scaling-stroke; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset .22s ease-out; filter: drop-shadow(1px 1px 0 rgba(255, 255, 255, .75)); }
+.nt-roda[data-erros] path:nth-child(1), .nt-roda:is([data-erros="2"], [data-erros="3"]) path:nth-child(2), .nt-roda[data-erros="3"] path:nth-child(3) { stroke-dashoffset: 0; }
+.nt-roda.is-certa { cursor: default; }
+.nt-roda.is-certa .nt-roda__vidro { box-shadow: inset 0 0 0 2px #ffe9ad, inset 0 0 22px rgba(255, 205, 100, .95); background: linear-gradient(180deg, rgba(90, 44, 20, .6), rgba(255, 220, 130, .2) 34% 66%, rgba(90, 44, 20, .6)); }
+/* a chapa que tapa as rodas que ainda não chegaram à sua vez: corre para cima */
+.nt-roda::after { content: ""; position: absolute; inset: -1px; z-index: 2; border-radius: inherit; transform: translateY(-102%); transition: transform .8s cubic-bezier(.6, 0, .2, 1);
+  background: radial-gradient(circle at 50% 50%, #4a2c22 0 9%, #8d5a2b 10% 13%, transparent 14%), linear-gradient(180deg, rgba(255, 240, 190, .55), transparent 12% 86%, rgba(70, 34, 18, .5)), linear-gradient(100deg, #b98236, #e3b761 38%, #b77f38 72%, #94602f); box-shadow: inset 0 0 0 1.5px #6b4127; }
+.nt-roda.is-tapada { cursor: default; } .nt-roda.is-tapada::after { transform: none; }
+.nt-roda:not(.is-tapada):not(.is-certa) { box-shadow: 0 0 0 2px #ffe2a0, 0 0 18px rgba(255, 214, 130, .6); }
+.nt-cad__puxar {
+  position: relative; display: inline-block; margin-top: 1.5rem; min-width: 8.5rem; min-height: 3rem; padding: .3em 1.4em .45em; border-radius: 3px;
+  color: var(--tinta); background: var(--grain), var(--papel); background-blend-mode: multiply; box-shadow: 0 8px 18px rgba(5, 5, 24, .4); font: italic 600 1.3rem/1.2 var(--livro); transform: rotate(-1.5deg); transition: transform .15s, opacity .3s;
+}
+/* a etiqueta de papel está presa ao cadeado por um fio */
+.nt-cad__puxar::before { content: ""; position: absolute; left: 50%; bottom: 100%; width: 2px; height: 1.55rem; background: repeating-linear-gradient(180deg, #f7ead6 0 5px, #c23b5a 5px 8px); }
+.nt-cad__puxar:active { transform: rotate(-1.5deg) translateY(5px); }
+.nt-cad__puxar:disabled { opacity: .55; }
+.nt-cad__puxar:focus-visible { outline: 2px solid var(--luz); outline-offset: 3px; }
+.nt-cad__dica { min-height: 2.8em; max-width: 22rem; margin: 1.1rem auto 0; font-style: italic; font-size: 1.15rem; line-height: 1.35; color: var(--luz); text-wrap: balance; text-shadow: 0 1px 8px rgba(8, 9, 30, .8); }
+.nt-cad.is-aberto .nt-cad__arco { transform: translateY(-20%) rotateY(-34deg) rotate(-3deg); }
+.nt-cad.is-aberto .nt-cad__caixa { animation: nt-abriu 1.5s ease .1s both; }
+@keyframes nt-abriu { 0% { filter: none; } 35% { filter: brightness(1.35) drop-shadow(0 0 34px rgba(255, 218, 130, .95)); } 100% { filter: brightness(1.08) drop-shadow(0 0 16px rgba(255, 218, 130, .55)); } }
+.nt-lasca { position: absolute; z-index: 3; background: linear-gradient(135deg, #f2cd78, #a56a34); clip-path: polygon(0 20%, 60% 0, 100% 55%, 40% 100%); }
+.nt-cad.is-a-cair .nt-cad__rodas, .nt-cad.is-a-cair .nt-roda { overflow: visible; } .nt-cad.is-a-cair .nt-roda { overflow: hidden; }
+.nt-cad.is-partido .nt-cad__caixa { opacity: 0; transition: opacity .4s; }
+.nt-cad__arranjar { color: var(--luz-2); animation: nt-tinta 1.4s ease both; }
+.nt-cad__arranjar:hover { color: var(--luz); }
+.nt-fundo:has(.is-a-cair) .nt-pendura { animation: nt-solta 1.6s .5s ease-out; transform-origin: 50% -200%; }
+@keyframes nt-solta { 15% { transform: translateY(-16px) rotate(4deg); } 40% { transform: translateY(5px) rotate(-3deg); } 65% { transform: rotate(1.6deg); } 100% { transform: none; } }
+@media (max-height: 480px) {
+  .nt-pend.is-cadeado { padding-top: .6rem; }
+  /* deitado: o cadeado fica debaixo do cordel e o resto ao lado */
+  .nt-cad { --l: min(17rem, 60dvh); }
+  .nt-cad__puxar { position: absolute; left: calc(100% + 2rem); top: 32%; margin: 0; } .nt-cad__puxar::before { display: none; }
+  .nt-cad__dica { position: absolute; left: calc(100% + 2rem); top: calc(32% + 3.6rem); width: min(15rem, 26vw); margin: 0; text-align: left; font-size: 1.05rem; }
+  .nt-cad__arranjar { position: absolute; left: calc(100% + 1rem); top: calc(32% + 6rem); white-space: nowrap; }
+}
+
+/* ----------------------------------------------------- movimento reduzido */
+@media (prefers-reduced-motion: reduce) {
+  .nt-corda, .nt-corda .nt-corda__balanco, .nt-corda.is-chama .nt-corda__balanco, .nt-fundo.is-on .nt-pend,   .nt-astro, .nt-cad__arco, .nt-roda::after { transition: none; } .nt-cad.is-aberto .nt-cad__caixa { animation: none; }
+  .nt-corda, .nt-fundo, .nt-pend, .nt-fundo:not(.is-on) .nt-pend { transition: none; }
+}
+
+/* puxar para baixo não recarrega a página, e o laço não tapa o arco do cadeado */
+html, body { overscroll-behavior: none; }
+.nt-pend.is-cadeado .nt-laco { height: 1.5rem; }

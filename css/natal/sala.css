@@ -1,0 +1,55 @@
+/* ==========================================================================
+   O NATAL, a sala com a pintura (js/natal/sala.js). Classes com nts-.
+   Parede cor de vinho, como a dos museus antigos, para o azul da pintura acender.
+   ========================================================================== */
+.nts { position: absolute; inset: 0; overflow: hidden; color: #f8e6cf; font-family: var(--livro); -webkit-tap-highlight-color: transparent; }
+.nts-mundo { position: absolute; inset: 0; will-change: transform; }
+.nts-tela { position: absolute; transform-origin: 0 0; overflow: hidden; }
+.nts:not(.is-dentro) .nts-tela { pointer-events: none; }
+.nts-parede, .nts-chao, .nts-rodape, .nts-quadro, .nts-verniz, .nts-entrar, .nts-frente, .nts-noite { position: absolute; }
+.nts-parede {
+  background:
+    radial-gradient(var(--fw) var(--fh) at var(--fx) var(--fy), rgba(255, 214, 150, .34), rgba(255, 190, 120, .1) 55%, transparent 78%),
+    radial-gradient(calc(var(--fw) * 2.2) calc(var(--fh) * 1.9) at var(--fx) var(--fy), transparent 30%, rgba(24, 6, 22, .74)),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='104'%3E%3Cg fill='none' stroke='%23ffb7a8' stroke-opacity='.085' stroke-width='1.6'%3E%3Cpath d='M36 6C52 22 58 36 36 52C14 36 20 22 36 6ZM36 18C43 27 45 34 36 42C27 34 29 27 36 18ZM36 52V62M0 58C16 74 22 88 0 104M72 58C56 74 50 88 72 104M0 0C6-4 6 6 0 10M36 62C28 62 22 68 24 76M36 62C44 62 50 68 48 76'/%3E%3C/g%3E%3C/svg%3E"),
+    var(--grain, none), #6d2032; background-blend-mode: normal, normal, normal, multiply, normal;
+}
+.nts-cone { position: absolute; left: calc(var(--fx) - var(--fw) * .72); top: calc(var(--fy) - var(--fh) * .66); width: calc(var(--fw) * 1.44); height: calc(var(--fh) * 1.35); background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(255, 226, 168, .3), rgba(255, 206, 136, .13) 55%, transparent); }
+.nts-rodape { background: linear-gradient(180deg, #e2b56a 0 1.5px, #4b1c22 1.5px 5px, #6d2f2c 5px 60%, #30121b); box-shadow: 0 -3px 8px rgba(18, 4, 16, .5); }
+.nts-chao { overflow: hidden; background: #2b1520; perspective: 340px; perspective-origin: var(--fx) -40px; }
+.nts-tabuas { position: absolute; left: -40%; right: -40%; top: 0; height: 520px; transform-origin: 50% 0; transform: rotateX(62deg);
+  background: repeating-linear-gradient(90deg, rgba(18, 5, 12, .8) 0 2px, transparent 2px 46px), repeating-linear-gradient(90deg, rgba(255, 190, 130, .1) 0 46px, rgba(40, 10, 16, .18) 46px 92px, rgba(255, 190, 130, .04) 92px 138px), linear-gradient(180deg, #7d4432, #4c2428 60%, #2b1520); }
+/* o céu da pintura reflete-se no soalho encerado */
+.nts-reflexo { position: absolute; left: calc(var(--fx) - var(--fw) * .75); width: calc(var(--fw) * 1.5); top: 0; height: 100%; background: radial-gradient(ellipse 50% 90% at 50% 0, rgba(140, 190, 235, .42), rgba(130, 140, 220, .16) 50%, transparent 75%); mix-blend-mode: screen; }
+.nts-quadro { pointer-events: none; filter: drop-shadow(0 16px 20px rgba(16, 2, 14, .65)); }
+.nts-quadro > svg { position: absolute; left: 0; top: 0; }
+.nts-luz { animation: nts-brilha 3s ease-in-out calc(var(--i) * -.62s) infinite; }
+@keyframes nts-brilha { 0%, 100% { opacity: 1; } 50% { opacity: .38; } }
+.nts-bolbo { opacity: 0; filter: drop-shadow(0 0 6px #ffe09a) drop-shadow(0 4px 14px #ffcf7a); } .is-aceso .nts-bolbo { opacity: 1; }
+/* a tela por baixo do verniz: trama de linho, sombra da moldura e um risco de luz */
+.nts-verniz { pointer-events: none; overflow: hidden; box-shadow: inset 0 7px 16px rgba(6, 4, 22, .75), inset 5px 0 12px rgba(6, 4, 22, .5); transition: opacity 1.6s ease;
+  background: repeating-linear-gradient(0deg, rgba(255, 255, 255, .045) 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, rgba(0, 0, 20, .09) 0 1px, transparent 1px 3px), radial-gradient(ellipse 80% 50% at 50% 0, rgba(255, 226, 168, .3), transparent); }
+.nts-verniz::after { content: ""; position: absolute; inset: -20% -60%; background: linear-gradient(105deg, transparent 44%, rgba(255, 250, 230, .32) 50%, transparent 56%); transform: translateX(-60%); }
+.is-escrita .nts-verniz::after { animation: nts-risco 2.2s ease 2.8s both; } .is-chama .nts-verniz::after { animation: nts-risco 4.6s ease infinite; }
+@keyframes nts-risco { to { transform: translateX(60%); } }
+.nts-entrar { cursor: pointer; background: none; border: 0; padding: 0; } .nts-entrar { outline: none; } .is-teclado .nts-entrar:focus-visible { outline: 3px solid #fff3cf; outline-offset: 5px; }
+.nts-entrar:disabled { cursor: default; }
+.nts-escrito { position: absolute; margin: 0; display: flex; flex-direction: column; justify-content: center; font-weight: 500; font-size: clamp(1.7rem, 2.75vw, 2.75rem); line-height: 1.17; text-wrap: balance; color: #fbe3bd; text-shadow: 0 1px 0 rgba(40, 6, 18, .8), 0 0 22px rgba(255, 196, 120, .25); }
+.nts-escrito span { display: block; clip-path: inset(-10% 100% -20% -2%); }
+.nts-escrito span:nth-child(2) { margin-top: .6em; }
+.is-escrita .nts-escrito span { clip-path: inset(-10% -4% -20% -2%); transition: clip-path 1.5s cubic-bezier(.4, 0, .3, 1) calc(var(--i) * 1.05s); }
+.nts-placa { position: absolute; margin: 0; padding: .42rem .7rem .48rem; width: 136px; color: #3a2230; background: linear-gradient(160deg, #fbf3df, #e4d4b2); box-shadow: 0 0 0 1px rgba(90, 50, 30, .5), 0 4px 8px rgba(20, 3, 14, .5); font-size: .82rem; line-height: 1.22; }
+.nts-placa span { display: block; } .nts-placa span:first-child { font-style: italic; font-weight: 600; font-size: .95rem; }
+.nts-frente { pointer-events: none; filter: drop-shadow(0 8px 8px rgba(14, 2, 12, .5)); }
+.nts-veludo { transform-box: view-box; transform-origin: 20px 24px; }
+.is-a-entrar .nts-veludo { transform: rotate(78deg); transition: transform .7s cubic-bezier(.5, 0, .6, 1.5); }
+.is-a-entrar .nts-verniz { opacity: 0; transition-delay: .9s; }
+.nts-noite { inset: 0; pointer-events: none; background: #0c0410; }
+.is-aceso .nts-noite { opacity: 0; animation: nts-pisca 1.15s linear both; }
+@keyframes nts-pisca { 0% { opacity: 1; } 7% { opacity: .3; } 13% { opacity: .95; } 28% { opacity: .9; } 34% { opacity: .2; } 41% { opacity: .75; } 100% { opacity: 0; } }
+@media (orientation: portrait) {
+  .nts-escrito { align-items: center; text-align: center; font-size: clamp(1.22rem, 5.5vw, 1.9rem); text-wrap: balance; } .nts-escrito span:nth-child(2) { margin-top: .22em; }
+  .nts-placa { display: none; }
+}
+@media (max-height: 520px) { .nts-escrito { font-size: 1.35rem; } .nts-placa { display: none; } }
+.nts.is-calmo *, .nts.is-calmo { animation: none !important; transition-duration: .01s !important; transition-delay: 0s !important; }

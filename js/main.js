@@ -14,6 +14,8 @@
    ========================================================================== */
 (function () {
   'use strict';
+  // a ver no computador: o YouTube recusa as músicas em 127.0.0.1, mas aceita-as em localhost
+  if (location.hostname === '127.0.0.1') { location.replace(location.href.replace('127.0.0.1', 'localhost')); return; }
 
   const C = window.CONTENT, PHOTOS = window.PHOTOS || {};
   const $ = (s, r = document) => r.querySelector(s);
@@ -33,7 +35,7 @@
   async function lerTexto(chave) {
     if (location.protocol !== 'file:') {
       try {
-        const r = await fetch('textos/' + chave + '.txt', { cache: 'no-store' });
+        const r = await fetch('textos/' + chave + '.txt', { cache: 'no-store', signal: AbortSignal.timeout(6000) }); // com rede fraca, vale a cópia
         if (r.ok) return (await r.text()).replace(/^﻿/, '').replace(/\r\n/g, '\n').trim();
       } catch (e) { /* sem rede: usa a cópia em js/textos.js */ }
     }
@@ -72,13 +74,18 @@
   const Music = (() => {
     const list = (C.musicas || []).slice().sort((a, b) => a.nome.localeCompare(b.nome, 'en', { sensitivity: 'base' })); // ordem alfabética
     const iniciar = () => { const k = typeof C.musicaInicial === 'string' ? list.findIndex((t) => t.nome === C.musicaInicial) : C.musicaInicial; return k >= 0 ? k : 0; };
-    let vol = VOLUME; try { const v = parseInt(localStorage.getItem('musica-volume'), 10); if (v >= 0 && v <= 100) vol = v; } catch (e) { /* */ }
+    let vol = VOLUME; try { ['natal-passo', 'natal-passo-2', 'musica-volume'].forEach((k) => localStorage.removeItem(k)); } catch (e) { /* */ } // cada visita começa do zero: limpa o que versões antigas guardaram
     const online = /^https?:/.test(location.protocol);
     const btn = $('#music'), panel = $('#music-panel'), label = $('.music__label');
     let cur = -1, yt = null, ytReady = false, audio = null, playing = false, pending = null, errors = 0;
     const PC_MUSICA = 'MX7FSAnRPug'; // Tame Impala, «Loser»: toca enquanto o computador está ligado
-    let modoPc = false, pendPc = false, antes = null;
-    if (!list.length) return { play() {}, start() {}, pcOn() {}, pcOff() {} };
+    // o Natal: Mariah Carey quando se puxa a corda; «Floating in Reverie» a partir da adivinha
+    const FAIXAS = { natal: 'yXQViqx6GMY', reverie: 'bQE2ptNiQ9s' }; let faixa = 'natal';
+    const DURA = { natal: 235, reverie: 124 }, FOLGA = 900; // duração de cada uma, e o silêncio que se deixa ao YouTube antes de a música do site encher a espera
+    const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); // aí o volume do YouTube não se mexe: ouve-se o anúncio, sem outra música por cima
+    let modoPc = false, pendPc = false, antes = null, modoNatal = false, antesN = null, fator = 1, rampa = 0, entra = 1; // entra: de 0 a 1, o YouTube a subir por cima da música do site
+    const nivel = () => Math.round(vol * fator * entra);
+    if (!list.length) return { natal: null, play() {}, start() {}, pcOn() {}, pcOff() {}, parar() { return false; }, retomar() {} };
     btn.hidden = false;
     panel.appendChild(el('p', 'music__head', 'O que está a tocar'));
     const vrow = el('label', 'music__vol'); vrow.append(el('span', '', 'volume'));
@@ -86,8 +93,8 @@
     const vn = el('output', '', vol + '%'); vrow.append(vr, vn); panel.appendChild(vrow);
     vr.addEventListener('input', () => {
       vol = +vr.value; vn.textContent = vol + '%';
-      if (audio) audio.volume = vol / 100; if (yt && ytReady) yt.setVolume(vol);
-      try { localStorage.setItem('musica-volume', String(vol)); } catch (e) { /* */ }
+      if (audio) audio.volume = vol / 100; if (yt && ytReady) yt.setVolume(nivel()); const nossa = natal.reserva || natal.ponte; if (nossa) nossa.nivel(natal.forca(fator), 80);
+
     });
     const tracks = el('div', 'music__tracks');
     list.forEach((t, i) => {
@@ -107,7 +114,7 @@
     function pause() { if (audio) audio.pause(); if (yt && ytReady) yt.pauseVideo(); playing = false; update(); }
     function play(i) {
       const t = list[i]; if (!t) return;
-      modoPc = false; pendPc = false;
+      modoPc = false; pendPc = false; natal.largarPonte(0.6); if (modoNatal && natal.reserva) { natal.reserva.calar(0.6); natal.reserva = null; } modoNatal = false; clearInterval(rampa); fator = 1;
       cur = i;
       if (t.ficheiro && !t.semFicheiro) { // primeiro o ficheiro local; se não existir, cai para o YouTube
         if (yt && ytReady) yt.pauseVideo();
@@ -116,7 +123,7 @@
         audio.onended = () => play((cur + 1) % list.length);
         if (!audio.src.endsWith(encodeURI(t.ficheiro))) audio.src = t.ficheiro;
         audio.play().then(() => { playing = true; update(); }).catch(() => {});
-      } else if (ytReady) { if (audio) audio.pause(); yt.loadVideoById(t.youtube); yt.setVolume(vol); }
+      } else if (ytReady) { if (audio) audio.pause(); yt.loadVideoById(t.youtube); yt.setVolume(nivel()); }
       else pending = i;
       update();
     }
@@ -127,14 +134,16 @@
           width: 240, height: 135, videoId: first.youtube || list.find((t) => t.youtube).youtube,
           playerVars: { playsinline: 1, rel: 0 },
           events: {
-            onReady: () => { ytReady = true; yt.setVolume(vol); if (pendPc) { pendPc = false; yt.loadVideoById(PC_MUSICA); } else if (pending !== null) { const p = pending; pending = null; play(p); } },
+            onReady: () => { ytReady = true; yt.setVolume(nivel()); if (modoNatal) { if (fator > 0 && !natal.reserva) yt.loadVideoById(FAIXAS[faixa]); } else if (pendPc) { pendPc = false; yt.loadVideoById(PC_MUSICA); } else if (pending !== null) { const p = pending; pending = null; play(p); } },
             onStateChange: (e) => {
-              if (e.data === 1) { playing = true; errors = 0; yt.setVolume(vol); }
-              else if (e.data === 2) playing = false;
-              else if (e.data === 0) { if (modoPc) { yt.seekTo(0); yt.playVideo(); return; } play((cur + 1) % list.length); return; }
+              if (modoNatal && natal.reserva) { if (e.data === 1 || e.data === 3) yt.stopVideo(); return; } // já toca a do site: nunca as duas
+              if (modoNatal && natal.espera) { yt.setVolume(nivel()); return; } // quem decide quando ela entra é o atravessar()
+              if (e.data === 1) { playing = true; natal.calada = false; if (modoNatal) natal.tocou = true; errors = 0; yt.setVolume(nivel()); }
+              else if (e.data === 2) playing = false; // no Natal, uma chamada pode pará-la: o toque seguinte volta a pô-la
+              else if (e.data === 0) { if (modoPc || modoNatal) { yt.seekTo(0); yt.playVideo(); return; } play((cur + 1) % list.length); return; }
               update();
             },
-            onError: () => { if (modoPc) return; if (++errors < list.length) play((cur + 1) % list.length); },
+            onError: () => { if (modoNatal) { natal.falhou(); return; } if (modoPc) return; if (++errors < list.length) play((cur + 1) % list.length); },
           },
         });
       };
@@ -150,7 +159,7 @@
       antes = playing || pending !== null ? { i: cur >= 0 ? cur : iniciar() } : { i: cur >= 0 ? cur : iniciar(), mudo: !playing && pending === null };
       modoPc = true; pending = null; cur = -1;
       if (audio) audio.pause();
-      if (ytReady) { yt.loadVideoById(PC_MUSICA); yt.setVolume(vol); } else pendPc = true;
+      if (ytReady) { yt.loadVideoById(PC_MUSICA); yt.setVolume(nivel()); } else pendPc = true;
       playing = true; update();
     }
     function pcOff() {
@@ -160,8 +169,92 @@
       playing = false; update();
       if (antes) play(antes.i);
     }
+    // o Natal: a música entra com a corda, baixa ou cala-se quando uma cena pede silêncio e, no fim, volta a que estava
+    const natal = {
+      entrar(f, qual) {
+        faixa = qual || 'natal';
+        antesN = playing || pending !== null ? (cur >= 0 ? cur : iniciar()) : -1;
+        modoNatal = true; pending = null; pendPc = false; cur = -1; clearInterval(rampa); fator = f; if (audio) audio.pause();
+        natal.abrir(f);
+      },
+      abrir(f) {
+        natal.largarPonte(0.3); natal.alvo = f; if (online && f > 0 && !IOS) entra = 0;
+        if (ytReady) { if (f > 0) { yt.setVolume(nivel()); yt.loadVideoById(FAIXAS[faixa]); } else yt.pauseVideo(); }
+        natal.carregada = f > 0; natal.calada = false; natal.tocou = false; natal.tentou = false; playing = f > 0; update();
+        if (!online) natal.suplente(); else natal.atravessar();
+      },
+      // o YouTube costuma pôr anúncios antes: calado até a música começar mesmo, e a do site enche a espera.
+      // Quando ela chega, uma desce e a outra sobe; se nunca chegar, fica a do site
+      atravessar() {
+        clearInterval(natal.passagem); natal.espera = true; if (!IOS) entra = 0;
+        let foi = 0, antesT = performance.now();
+        natal.passagem = setInterval(() => {
+          const agora = performance.now(), dt = Math.min(400, agora - antesT); antesT = agora;
+          if (document.hidden || !(fator > 0)) return;
+          let veio = false, anda = false; try { anda = ytReady && yt.getCurrentTime() > 0; veio = anda && yt.getPlayerState() === 1 && Math.abs(yt.getDuration() - DURA[faixa]) < 5; } catch (e) { /* */ }
+          if (veio) {
+            const havia = !!natal.ponte; natal.largarPonte(1.4); natal.tocou = true; errors = 0; if (IOS || !havia) { yt.setVolume(nivel()); return; }
+            entra = 0; const t0 = agora;
+            natal.passagem = setInterval(() => { entra = Math.min(1, (performance.now() - t0) / 1200); yt.setVolume(nivel()); if (entra >= 1) clearInterval(natal.passagem); }, 50);
+            return;
+          }
+          foi += dt;
+          if (IOS) { if (foi > 8000 && !anda) natal.suplente(); } else if (foi > FOLGA && !natal.ponte && window.Natal && window.Natal.propria) natal.ponte = safe('Música do site', () => window.Natal.propria(faixa, { volume: natal.forca(natal.alvo), ciclo: true }));
+        }, 80);
+      },
+      largarPonte(seg) { clearInterval(natal.passagem); natal.espera = false; entra = 1; if (natal.ponte) { natal.ponte.calar(seg); natal.ponte = null; } },
+      // um tropeço a meio: tenta mais uma vez no mesmo ponto antes de passar à do site
+      falhou() {
+        if (natal.reserva) return;
+        if (natal.tentou || !natal.tocou) { natal.suplente(); return; }
+        natal.tentou = true; natal.tocou = false; let s = 0; try { s = yt.getCurrentTime() || 0; } catch (e) { /* */ }
+        natal.carregada = fator > 0; if (fator > 0) { yt.loadVideoById({ videoId: FAIXAS[faixa], startSeconds: s }); yt.setVolume(nivel()); } natal.atravessar();
+      },
+      // outra música, sem corte: a de antes desce, a nova sobe até f
+      trocar(qual, f) {
+        if (!modoNatal || faixa === qual) return;
+        if (natal.reserva) { natal.reserva.calar(1.4); natal.reserva = null; faixa = qual; clearInterval(rampa); fator = f; natal.abrir(f); return; } // o YouTube tem aqui outra oportunidade
+        const anuncio = natal.espera; natal.largarPonte(0.6); if (anuncio && !IOS) entra = 0; // um anúncio a meio continua calado
+        natal.nivel(0.02, 650); faixa = qual;
+        setTimeout(() => {
+          if (!modoNatal || faixa !== qual || natal.reserva) return;
+          natal.tocou = false; natal.tentou = false; natal.calada = false; natal.carregada = false; natal.nivel(f, 2200); if (online) natal.atravessar();
+        }, 700);
+      },
+      forca: (f) => f * Math.min(1, vol / 55),
+      suplente() {
+        if (!modoNatal || natal.reserva || !(window.Natal && window.Natal.propria)) return;
+        try { if (yt && ytReady) yt.stopVideo(); } catch (e) { /* */ }
+        clearInterval(natal.passagem); natal.espera = false; entra = 1;
+        natal.reserva = natal.ponte || window.Natal.propria(faixa, { volume: natal.forca(fator), ciclo: true }); natal.ponte = null; playing = !!natal.reserva && fator > 0; update();
+      },
+      nivel(f, ms) {
+        if (!modoNatal) { if (!f) pause(); return; }
+        if (natal.reserva) { clearInterval(rampa); fator = f; natal.reserva.nivel(natal.forca(f), ms || 900); playing = f > 0; update(); return; }
+        clearInterval(rampa); const de = fator, t0 = performance.now(), dur = ms || 900;
+        natal.alvo = f; if (natal.ponte) natal.ponte.nivel(natal.forca(f), dur);
+        if (f > 0) natal.acordar(f);
+        rampa = setInterval(() => {
+          const k = Math.min(1, (performance.now() - t0) / dur); fator = de + (f - de) * k; if (yt && ytReady) yt.setVolume(nivel());
+          if (k >= 1) { clearInterval(rampa); if (!f && yt && ytReady) yt.pauseVideo(); }
+        }, 50);
+      },
+      // o browser só deixa tocar depois de um toque: cada toque volta a tentar
+      acordar(f) {
+        if (!modoNatal || natal.reserva || natal.calada || !yt || !ytReady || !((f === undefined ? fator : f) > 0)) return;
+        if (!natal.carregada) { natal.carregada = true; yt.loadVideoById(FAIXAS[faixa]); } else if (yt.getPlayerState() !== 1 && yt.getPlayerState() !== 3) yt.playVideo();
+      },
+      sair() {
+        natal.largarPonte(1); if (natal.reserva) { natal.reserva.calar(1); natal.reserva = null; }
+        if (!modoNatal) return;
+        clearInterval(rampa); modoNatal = false; fator = 1; if (yt && ytReady) yt.pauseVideo(); playing = false; update();
+        if (antesN >= 0) { play(antesN); playing = true; }
+      },
+    };
     return {
-      play, pcOn, pcOff,
+      natal, play, pcOn, pcOff,
+      parar() { const t = playing || pending !== null; pending = null; pause(); return t; }, // devolve se estava a tocar
+      retomar() { play(cur >= 0 ? cur : iniciar()); },
       start() { const i = iniciar(), t = list[i]; if (t && !t.ficheiro && t.youtube && ytReady) { cur = i; yt.playVideo(); update(); } else play(i); },
     };
   })();
@@ -238,6 +331,28 @@
     }));
   });
 
+  /* ------------------------------------------- as animações do computador */
+  // cerca de 1,5 MB que só o computador usa: descarregam-se depois de a mesa estar pintada.
+  // Uma só promessa para todos; se a rede falhar, a próxima chamada volta a tentar.
+  const CLIPS = { flores: 'assets/ascii/flores.js?v=130', prenda: 'assets/ascii/prenda.js?v=130' };
+  let clipsPedidos = null;
+  function carregarClips() {
+    if (clipsPedidos) return clipsPedidos;
+    const tem = (nome) => !!(window.ASCII_CLIPS && window.ASCII_CLIPS[nome]);
+    clipsPedidos = Promise.all(Object.keys(CLIPS).filter((nome) => !tem(nome)).map((nome) => new Promise((res) => {
+      const s = document.createElement('script');
+      s.src = CLIPS[nome]; s.onload = res; s.onerror = () => { s.remove(); res(); };
+      document.head.appendChild(s);
+    }))).then(() => {
+      if (!Object.keys(CLIPS).every(tem)) clipsPedidos = null;
+      return window.ASCII_CLIPS || {};
+    });
+    return clipsPedidos;
+  }
+  pronto.then(() => requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (window.requestIdleCallback) requestIdleCallback(carregarClips, { timeout: 2000 }); else setTimeout(carregarClips, 600);
+  })));
+
   /* ------------------------------------------------------------ o livro */
   function abrirLivro() {
     if (fase === 'livro') return;
@@ -289,7 +404,7 @@
     setFase('pc');
     if (!window.Pc) { console.error('O computador não carregou (js/pc.js).'); sairDoPc(); return; }
     pc = safe('PC', () => Pc.open({
-      clips: window.ASCII_CLIPS || {},
+      clips: carregarClips(),
       blog: { ela: C.ela, ele: C.ele, alcunhas: C.alcunhas, inicio: C.inicio, computador: C.computador, fim: C.fim, mapa: C.mapa, fotos: PHOTOS },
       onSair: sairDoPc,
     }));
@@ -321,6 +436,18 @@
   }
   // para testar: abre a página com #chave no fim do endereço
   if (/chave/.test(location.hash)) pronto.then(() => setTimeout(() => talvezChave(true), 2500));
+
+  /* ------------------------------------------------------------ o Natal */
+  // a corda pendurada por cima da mesa (js/natal/natal.js)
+  pronto.then(() => {
+    if (!window.Natal || !mesa) return;
+    safe('Natal', () => Natal.corda({
+      onPuxar: () => lockCeu('boreal', 0, 2400),
+      onFechar: () => { if (fase === 'mesa') lockCeu('aurora', 0, 1600); },
+      musica: Music.natal,
+      abrirJa: /natal/.test(location.hash), // para testar: #natal no fim do endereço
+    }));
+  });
 
   /* ---------------------------------------------------- segredos da casa */
   const toast = el('p', 'toast'); toast.setAttribute('role', 'status'); document.body.appendChild(toast);
